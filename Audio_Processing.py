@@ -28,7 +28,7 @@ def plot_combined(data, fs, rangeLow, rangeHigh):
     fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(18, 14))
 
     for i, (d, s) in enumerate(zip(data, fs)):
-        c = colors[i % len(colors)]
+        c = colors[i]
 
         # Time Domain
         start_sample = int(rangeLow * s)
