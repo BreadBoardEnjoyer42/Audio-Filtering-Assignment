@@ -21,24 +21,32 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.io import wavfile
 from scipy.signal import butter, sosfiltfilt
+colors = ['cyan', 'magenta', 'lime', 'orange']
 
 def plot_combined(data, fs, rangeLow, rangeHigh):
     plt.style.use('dark_background')
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(18, 10))
-# zip pairs lists together column wise
+    fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(18, 14))
+
     for i, (d, s) in enumerate(zip(data, fs)):
+        c = colors[i % len(colors)]
+
         # Time Domain
         start_sample = int(rangeLow * s)
         stop_sample = int(rangeHigh * s)
         data_slice = d[start_sample:stop_sample]
         axisX_time = np.linspace(rangeLow, rangeHigh, num=len(data_slice))
-        ax1.plot(axisX_time, data_slice, alpha=0.6, label=f'File {i + 1}')
+        ax1.plot(axisX_time, data_slice, color=c, alpha=0.6, label=f'File {i + 1}')
 
         # Frequency
         fft_output = np.fft.rfft(d)
         fft_freq = np.fft.rfftfreq(len(d), 1/s)
         magnitude_db = 20 * np.log10(np.abs(fft_output) + 1e-6)
-        ax2.semilogx(fft_freq, magnitude_db, linewidth=0.7, alpha=0.6, label=f'File {i + 1}')
+        ax2.semilogx(fft_freq, magnitude_db, color=c, linewidth=0.7, alpha=0.6, label=f'File {i + 1}')
+
+        # Histogram
+        counts, bin_edges = np.histogram(fft_freq, bins=100, weights=magnitude_db)
+        counts_n, _ = np.histogram(fft_freq, bins=100)
+        ax3.bar(bin_edges[:-1], counts / counts_n, width=np.diff(bin_edges), color=c, alpha=0.5, label=f'File {i + 1}')
 
     ax1.set_title(f"Time Domain: {rangeLow}s to {rangeHigh}s")
     ax1.set_xlabel("Time (s)")
@@ -52,6 +60,15 @@ def plot_combined(data, fs, rangeLow, rangeHigh):
     ax2.set_xlim(20, 20000)
     ax2.grid(True, which="both", alpha=0.3)
     ax2.legend(loc='upper right')
+
+    ax3.set_xscale('log')
+    ax3.set_xlim(20, 20000)
+    ax3.set_title("Frequency Histogram")
+    ax3.set_xlabel("Frequency (Hz)")
+    ax3.set_ylabel("Magnitude (dB)")
+    ax3.grid(True, which="both", alpha=0.3)
+    ax3.legend(loc='upper right')
+
 
     plt.tight_layout()
     plt.show(block=False)
@@ -96,8 +113,7 @@ order = 10
 vocal_isolated = bandpass_filter(data_normalized, Low, High, fs, order=order, type = 'band')
 instrumental_isolated = bandpass_filter(data_normalized, Low, High, fs, order=order, type = 'bandstop')
 
-# Low at 200 hertz
-# High at 3000 hertz
+
 plot_combined(vocal_isolated, fs, 0, 5)
 plot_combined(instrumental_isolated, fs, 0, 5)
 plt.show() # So it actually leaves everything open 
